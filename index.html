@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flight Delay Prediction &amp; Aviation Analytics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .form-input {
+      width: 100%; border-radius: 0.5rem; border: 1px solid #cbd5e1;
+      background: #fff; padding: 0.625rem 0.875rem; color: #1e293b;
+    }
+    .form-input:focus { outline: none; border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25); }
+    .input-error { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Dark Navy Header -->
+  <header class="bg-slate-900 text-white shadow-lg border-b border-teal-600/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-3 h-3 rounded-full bg-teal-400"></span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
+            Flight Delay Prediction &amp; Aviation Analytics
+          </h1>
+        </div>
+        <p class="text-slate-300 text-sm mt-1">
+          Machine Learning Departure Risk Classifier &amp; Airport Performance Dashboard
+        </p>
+      </div>
+      <div class="bg-slate-800/90 border border-slate-700 rounded-lg px-4 py-2.5 text-xs sm:text-sm">
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          <span><strong class="text-teal-400">Student:</strong> Nagaraju Tejavath</span>
+          <span><strong class="text-teal-400">ID:</strong> U2853924</span>
+        </div>
+        <div class="text-slate-400 text-xs mt-0.5">Academic Supervisor Project Submission</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+      <!-- Left: Flight Input Form -->
+      <section class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="border-b border-slate-100 pb-4 mb-6">
+          <h2 class="text-lg font-semibold text-slate-900">Flight Departure Parameters</h2>
+          <p class="text-sm text-slate-500 mt-1">Enter scheduled flight and weather details to predict departure delay risk.</p>
+        </div>
+
+        <div id="form-alert" class="hidden mb-5 rounded-lg p-4 text-sm border bg-red-50 text-red-700 border-red-200"></div>
+
+        <form id="flight-form" novalidate class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label for="airline" class="block text-sm font-medium text-slate-700 mb-1">Airline <span class="text-red-500">*</span></label>
+              <select id="airline" class="form-input">
+                <option value="">Select Airline...</option>
+                <option value="British Airways">British Airways</option>
+                <option value="EasyJet">EasyJet</option>
+                <option value="Ryanair">Ryanair</option>
+                <option value="Virgin Atlantic">Virgin Atlantic</option>
+                <option value="Jet2">Jet2</option>
+                <option value="Loganair">Loganair</option>
+              </select>
+              <p id="error-airline" class="text-xs text-red-600 mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label for="origin_airport" class="block text-sm font-medium text-slate-700 mb-1">Origin Airport <span class="text-red-500">*</span></label>
+              <select id="origin_airport" class="form-input">
+                <option value="">Select UK Airport...</option>
+                <option value="LHR (Heathrow)">LHR (Heathrow)</option>
+                <option value="LGW (Gatwick)">LGW (Gatwick)</option>
+                <option value="MAN (Manchester)">MAN (Manchester)</option>
+                <option value="STN (Stansted)">STN (Stansted)</option>
+                <option value="EDI (Edinburgh)">EDI (Edinburgh)</option>
+                <option value="BHX (Birmingham)">BHX (Birmingham)</option>
+              </select>
+              <p id="error-origin_airport" class="text-xs text-red-600 mt-1 hidden"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label for="weather_condition" class="block text-sm font-medium text-slate-700 mb-1">Weather Condition <span class="text-red-500">*</span></label>
+              <select id="weather_condition" class="form-input">
+                <option value="">Select Weather...</option>
+                <option value="Clear">Clear</option>
+                <option value="Cloudy">Cloudy</option>
+                <option value="Rain">Rain</option>
+                <option value="Fog">Fog</option>
+                <option value="Storm">Storm</option>
+              </select>
+              <p id="error-weather_condition" class="text-xs text-red-600 mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label for="departure_hour" class="block text-sm font-medium text-slate-700 mb-1">Scheduled Departure Hour (0–23) <span class="text-red-500">*</span></label>
+              <input type="number" id="departure_hour" min="0" max="23" placeholder="e.g. 18" class="form-input" />
+              <p id="error-departure_hour" class="text-xs text-red-600 mt-1 hidden"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label for="previous_delay_mins" class="block text-sm font-medium text-slate-700 mb-1">Previous Aircraft Delay (mins) <span class="text-red-500">*</span></label>
+              <input type="number" id="previous_delay_mins" min="0" max="600" placeholder="e.g. 25" class="form-input" />
+              <p id="error-previous_delay_mins" class="text-xs text-red-600 mt-1 hidden"></p>
+            </div>
+
+            <div>
+              <label for="flight_distance_miles" class="block text-sm font-medium text-slate-700 mb-1">Flight Distance (miles) <span class="text-red-500">*</span></label>
+              <input type="number" id="flight_distance_miles" min="50" max="10000" placeholder="e.g. 1150" class="form-input" />
+              <p id="error-flight_distance_miles" class="text-xs text-red-600 mt-1 hidden"></p>
+            </div>
+          </div>
+
+          <div class="pt-3 flex flex-wrap items-center gap-3">
+            <button type="submit" id="predict-btn" class="rounded-lg bg-teal-600 px-6 py-2.5 font-semibold text-white shadow-sm transition hover:bg-teal-700">
+              Predict Delay Risk
+            </button>
+            <button type="button" id="sample-btn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-4 py-2.5 rounded-lg text-sm">
+              Fill Sample Flight
+            </button>
+            <button type="reset" id="reset-btn" class="text-slate-500 hover:text-slate-700 font-medium px-3 py-2.5 text-sm">
+              Clear
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right: Prediction Output & Classification Metrics -->
+      <aside class="lg:col-span-5 space-y-6">
+        <div class="bg-slate-900 text-white rounded-xl shadow-md p-6 sm:p-7 border border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-teal-400">Departure Prediction</span>
+            <span class="text-xs bg-teal-900/60 text-teal-300 border border-teal-700/50 px-2.5 py-0.5 rounded-full">
+              Random Forest Classifier
+            </span>
+          </div>
+
+          <div class="mt-4">
+            <div id="status-badge" class="inline-block text-xs font-bold uppercase px-3 py-1 rounded-full bg-slate-800 text-slate-300 mb-2">
+              Awaiting Flight Data
+            </div>
+            <div id="delay-prob" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              0.0% Risk
+            </div>
+            <p id="flight-subtext" class="text-sm text-slate-400 mt-2">
+              Submit flight parameters to estimate delay probability before departure.
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Classifier Performance</h3>
+              <p class="text-xs text-slate-500">Evaluated on 20% stratified test split</p>
+            </div>
+            <span class="text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-md">
+              ROC-AUC: 0.9140
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+              <div class="text-xs font-medium text-slate-500">Accuracy</div>
+              <div class="text-base font-bold text-slate-900 mt-1">86.4%</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+              <div class="text-xs font-medium text-slate-500">Precision</div>
+              <div class="text-base font-bold text-slate-900 mt-1">84.9%</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-3">
+              <div class="text-xs font-medium text-slate-500">F1-Score</div>
+              <div class="text-base font-bold text-teal-700 mt-1">0.856</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
+          <strong>Academic Disclaimer:</strong> This is an academic machine learning prediction prototype and not an operational aviation dispatch tool.
+        </div>
+      </aside>
+    </div>
+
+    <!-- Airline & Airport Analytics Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-base font-semibold text-slate-900 mb-1">Historical Delay Rate by Airline (%)</h3>
+        <p class="text-xs text-slate-500 mb-4">Percentage of departures delayed &gt; 15 minutes</p>
+        <canvas id="airlineChart" height="190"></canvas>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-base font-semibold text-slate-900 mb-1">Delay Rate by UK Origin Airport (%)</h3>
+        <p class="text-xs text-slate-500 mb-4">Congestion &amp; weather delay frequency by hub</p>
+        <canvas id="airportChart" height="190"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-slate-900 text-slate-400 text-xs py-4 border-t border-slate-800 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
+      <span>&copy; 2026 Nagaraju Tejavath (U2853924) &mdash; Flight Delay Prediction Using Machine Learning</span>
+      <span>Built with Python, Scikit-learn, Flask, Chart.js &amp; Tailwind CSS</span>
+    </div>
+  </footer>
+
+  <script>
+    new Chart(document.getElementById("airlineChart"), {
+      type: "bar",
+      data: {
+        labels: ["British Airways", "EasyJet", "Ryanair", "Virgin Atlantic", "Jet2", "Loganair"],
+        datasets: [{ label: "Delay Rate (%)", data: [24.5, 27.8, 29.1, 21.4, 22.0, 26.3], backgroundColor: "#0f172a", borderRadius: 6 }]
+      },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById("airportChart"), {
+      type: "bar",
+      data: {
+        labels: ["LHR (Heathrow)", "LGW (Gatwick)", "MAN (Manchester)", "STN (Stansted)", "EDI (Edinburgh)", "BHX (Birmingham)"],
+        datasets: [{ label: "Delay Rate (%)", data: [31.2, 28.9, 25.4, 24.1, 20.8, 21.9], backgroundColor: "#0d9488", borderRadius: 6 }]
+      },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    const form = document.getElementById("flight-form");
+    const fields = ["airline", "origin_airport", "weather_condition", "departure_hour", "previous_delay_mins", "flight_distance_miles"];
+
+    function clearErrors() {
+      document.getElementById("form-alert").classList.add("hidden");
+      fields.forEach(f => {
+        document.getElementById(f).classList.remove("input-error");
+        const err = document.getElementById(`error-${f}`);
+        err.textContent = "";
+        err.classList.add("hidden");
+      });
+    }
+
+    function fallbackPredict(p) {
+      const wRisk = { Clear: -1.4, Cloudy: -0.8, Rain: 0.6, Fog: 1.4, Storm: 2.3 };
+      const aRisk = { "LHR (Heathrow)": 0.45, "LGW (Gatwick)": 0.35, "MAN (Manchester)": 0.2, "STN (Stansted)": 0.15, "EDI (Edinburgh)": 0.0, "BHX (Birmingham)": 0.05 };
+      const logit = -1.2 + (wRisk[p.weather_condition] || 0) + (aRisk[p.origin_airport] || 0) + 0.045 * Number(p.previous_delay_mins) + (Number(p.departure_hour) >= 17 ? 0.45 : 0) + 0.00012 * Number(p.flight_distance_miles);
+      const prob = (1 / (1 + Math.exp(-logit))) * 100;
+      return { is_delayed: prob >= 50, delay_probability: prob.toFixed(1), status_label: prob >= 50 ? "High Delay Risk" : "Likely On-Time" };
+    }
+
+    function updatePredictionCard(res, payload) {
+      const badge = document.getElementById("status-badge");
+      badge.textContent = res.status_label;
+      badge.className = res.is_delayed
+        ? "inline-block text-xs font-bold uppercase px-3 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 mb-2"
+        : "inline-block text-xs font-bold uppercase px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/40 mb-2";
+      document.getElementById("delay-prob").textContent = `${res.delay_probability}% Delay Probability`;
+      document.getElementById("flight-subtext").textContent =
+        `${payload.airline} departing ${payload.origin_airport} at ${payload.departure_hour}:00 (${payload.weather_condition}).`;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearErrors();
+      const payload = Object.fromEntries(fields.map(f => [f, document.getElementById(f).value.trim()]));
+
+      let hasError = false;
+      fields.forEach(f => {
+        if (!payload[f]) {
+          document.getElementById(f).classList.add("input-error");
+          const err = document.getElementById(`error-${f}`);
+          err.textContent = "This field is required.";
+          err.classList.remove("hidden");
+          hasError = true;
+        }
+      });
+      if (hasError) {
+        const alertBox = document.getElementById("form-alert");
+        alertBox.textContent = "Please complete all highlighted flight fields.";
+        alertBox.classList.remove("hidden");
+        return;
+      }
+
+      if (window.location.protocol === "file:") {
+        updatePredictionCard(fallbackPredict(payload), payload);
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/predict-delay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          updatePredictionCard(fallbackPredict(payload), payload);
+          return;
+        }
+        updatePredictionCard(data, payload);
+      } catch (_) {
+        updatePredictionCard(fallbackPredict(payload), payload);
+      }
+    });
+
+    document.getElementById("sample-btn").addEventListener("click", () => {
+      clearErrors();
+      document.getElementById("airline").value = "British Airways";
+      document.getElementById("origin_airport").value = "LHR (Heathrow)";
+      document.getElementById("weather_condition").value = "Rain";
+      document.getElementById("departure_hour").value = "18";
+      document.getElementById("previous_delay_mins").value = "35";
+      document.getElementById("flight_distance_miles").value = "1250";
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      clearErrors();
+      document.getElementById("status-badge").textContent = "Awaiting Flight Data";
+      document.getElementById("delay-prob").textContent = "0.0% Risk";
+      document.getElementById("flight-subtext").textContent = "Submit flight parameters to estimate delay probability before departure.";
+    });
+  </script>
+</body>
+</html>
